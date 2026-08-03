@@ -7,12 +7,12 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.config.ModConfig;
 import org.slf4j.Logger;
 
-@Mod(AtpSafeCreeper.MOD_ID)
-public final class AtpSafeCreeper {
-    public static final String MOD_ID = "atp_safe_creeper";
+@Mod(HfcSafeCreeper.MOD_ID)
+public final class HfcSafeCreeper {
+    public static final String MOD_ID = "hfc_safe_creeper";
     public static final Logger LOGGER = LogUtils.getLogger();
 
-    public AtpSafeCreeper() {
+    public HfcSafeCreeper() {
         ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, SafeCreeperConfig.SPEC, MOD_ID + "-server.toml");
     }
 }

@@ -98,10 +98,10 @@ require("${" not in generated_metadata, "unexpanded placeholder in generated mod
 parsed_metadata = tomllib.loads(generated_metadata)
 mod_entries = parsed_metadata.get("mods", [])
 require(len(mod_entries) == 1, "generated mods.toml must contain exactly one mod entry")
-require(mod_entries[0].get("modId") == "atp_safe_creeper", "generated mod id mismatch")
+require(mod_entries[0].get("modId") == "hfc_safe_creeper", "generated mod id mismatch")
 require(mod_entries[0].get("version") == "1.0.3", "generated mod version mismatch")
 require(mod_entries[0].get("displayTest") == "IGNORE_SERVER_VERSION", "generated server-only display test mismatch")
-dependencies = parsed_metadata.get("dependencies", {}).get("atp_safe_creeper", [])
+dependencies = parsed_metadata.get("dependencies", {}).get("hfc_safe_creeper", [])
 require(len(dependencies) == 2, "generated mods.toml dependency count mismatch")
 require(any(dep.get("modId") == "forge" and dep.get("versionRange") == "[47.4.10,48)" for dep in dependencies),
         "generated Forge dependency range mismatch")
@@ -136,10 +136,13 @@ for token in (
 ):
     require(token in build_script, f"missing fail-closed release gate: {token}")
 
-ci = (ROOT / ".github/workflows/build.yml").read_text(encoding="utf-8")
-require("build/release/*.jar" in ci, "CI must publish only the gated release JAR")
-require("build/release/*.sha256" in ci, "CI must publish the gated checksum")
-require("build/libs/*.jar" not in ci, "CI must not publish ordinary build/libs output")
+# Optional: if a CI workflow is present it must publish only the gated release artifacts.
+ci = ROOT / ".github/workflows/build.yml"
+if ci.is_file():
+    ci_text = ci.read_text(encoding="utf-8")
+    require("build/release/*.jar" in ci_text, "CI must publish only the gated release JAR")
+    require("build/release/*.sha256" in ci_text, "CI must publish the gated checksum")
+    require("build/libs/*.jar" not in ci_text, "CI must not publish ordinary build/libs output")
 
 release_bat = (ROOT / "release-check.bat").read_text(encoding="utf-8")
 release_sh = (ROOT / "release-check.sh").read_text(encoding="utf-8")

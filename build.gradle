@@ -13,7 +13,7 @@ tasks.named('wrapper', Wrapper).configure {
 }
 
 base {
-    archivesName = mod_id
+    archivesName = 'hfc_safe_creeper'
 }
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
@@ -203,7 +203,7 @@ tasks.register('verifyBuiltJar') {
                 'META-INF/accesstransformer.cfg',
                 'pack.mcmeta',
                 'logo.png',
-                'com/kavinshi/atpsafecreeper/AtpSafeCreeper.class',
+                'com/kavinshi/atpsafecreeper/HfcSafeCreeper.class',
                 'com/kavinshi/atpsafecreeper/event/SafeCreeperEvents.class',
                 'com/kavinshi/atpsafecreeper/migration/LegacyDatapackMigrationService.class'
         ]
@@ -228,7 +228,7 @@ tasks.register('verifyBuiltJar') {
             }
 
             String metadata = zip.getInputStream(zip.getEntry('META-INF/mods.toml')).getText('UTF-8')
-            if (!metadata.contains('modId="atp_safe_creeper"')
+            if (!metadata.contains('modId="hfc_safe_creeper"')
                     || !metadata.contains('displayTest="IGNORE_SERVER_VERSION"')
                     || !metadata.contains("version=\"${project.mod_version}\"")
                     || !metadata.contains("versionRange=\"${project.minecraft_version_range}\"")

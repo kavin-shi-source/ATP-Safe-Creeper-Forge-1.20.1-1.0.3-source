@@ -8,7 +8,7 @@ python3 tools/verify_source.py
 echo '[2/3] Running real Gradle, Forge API, Access Transformer, JUnit and JAR gates...'
 ./gradlew clean check build --no-daemon
 
-release_jar='build/release/atp_safe_creeper-1.20.1-1.0.3.jar'
+release_jar='build/release/hfc_safe_creeper-1.20.1-1.0.3.jar'
 if [ ! -f "$release_jar" ]; then
   echo "Expected verified JAR is missing: $release_jar" >&2
   exit 1

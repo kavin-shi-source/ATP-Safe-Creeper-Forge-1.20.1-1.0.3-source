@@ -1,4 +1,4 @@
-# ATP Safe Creeper 1.0.3 验证报告
+# HFC Safe Creeper 1.0.3 验证报告
 
 日期：2026-08-03
 
@@ -44,8 +44,6 @@
 - 验证器重复运行和生成目录容忍边界：通过；
 - Gradle Wrapper JAR SHA-256：`2db75c40782f5e8ba1fc278a5574bab070adccb2d21ca5a6e5ed840888448046`；
 - Gradle 8.12.1 分发包 SHA-256 已固定：`8d97a97984f6cbd2b85fe4c60a743440a347544bf18818048e611f5288d46c94`。
-
-原始结果见 `VALIDATION_OUTPUT.txt`。
 
 ## 无法在当前环境完成的真实门禁
 

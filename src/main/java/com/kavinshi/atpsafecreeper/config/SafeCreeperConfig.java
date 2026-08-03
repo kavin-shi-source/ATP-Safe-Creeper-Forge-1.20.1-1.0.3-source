@@ -46,7 +46,10 @@ public final class SafeCreeperConfig {
                 .comment("Mark this mod's firework rockets silent to suppress launch noise. Client sound behavior may vary.")
                 .define("suppressFireworkLaunchSound", true);
         NATURAL_CREEPER_SOUNDS = builder
-                .comment("Periodically play the creeper hurt sound from loaded creepers without scanning all entities each tick.")
+                .comment(
+                        "Periodically play the creeper hurt sound from loaded creepers without scanning all entities each tick.",
+                        "World-restart setting: toggling it on mid-run schedules only creepers that join afterward",
+                        "(e.g. after a world restart or a chunk reload).")
                 .worldRestart()
                 .define("naturalCreeperSounds", false);
         builder.pop();

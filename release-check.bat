@@ -17,7 +17,7 @@ if errorlevel 1 (
 
 echo.
 echo [3/3] Release artifact prepared.
-set "RELEASE_JAR=build\release\atp_safe_creeper-1.20.1-1.0.3.jar"
+set "RELEASE_JAR=build\release\hfc_safe_creeper-1.20.1-1.0.3.jar"
 if not exist "%RELEASE_JAR%" (
     echo Expected verified JAR is missing: %RELEASE_JAR%
     exit /b 1

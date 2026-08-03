@@ -1,6 +1,6 @@
 package com.kavinshi.atpsafecreeper.event;
 
-import com.kavinshi.atpsafecreeper.AtpSafeCreeper;
+import com.kavinshi.atpsafecreeper.HfcSafeCreeper;
 import com.kavinshi.atpsafecreeper.config.ExplosionPolicy;
 import com.kavinshi.atpsafecreeper.config.SafeCreeperConfig;
 import com.kavinshi.atpsafecreeper.migration.LegacyDatapackMigrationService;
@@ -22,8 +22,21 @@ import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-@Mod.EventBusSubscriber(modid = AtpSafeCreeper.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
+@Mod.EventBusSubscriber(modid = HfcSafeCreeper.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class SafeCreeperEvents {
+    /**
+     * Keeps the firework purely visual in the default harmless mode: canceling the rocket's own
+     * explosion removes the vanilla explosion sound, block destruction and damage. This also
+     * prevents the rocket from carving a terrain crater on top of every protected blast.
+     */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onExplosionStart(ExplosionEvent.Start event) {
+        if (VisualFireworkService.isVisualFirework(event.getExplosion().getDirectSourceEntity())
+                && !SafeCreeperConfig.VISUAL_FIREWORKS_DEAL_DAMAGE.get()) {
+            event.setCanceled(true);
+        }
+    }
+
     /**
      * Removes protected targets before ordinary handlers inspect the explosion. This prevents
      * downstream logging or protection integrations from treating protected blocks/entities as
@@ -31,6 +44,9 @@ public final class SafeCreeperEvents {
      */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onExplosionDetonateEarly(ExplosionEvent.Detonate event) {
+        if (protectVisualFireworkExplosion(event)) {
+            return;
+        }
         ExplosionContext context = resolveExplosion(event);
         if (context != null) {
             applyProtection(event, context.policy());
@@ -43,6 +59,9 @@ public final class SafeCreeperEvents {
      */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onExplosionDetonateLate(ExplosionEvent.Detonate event) {
+        if (protectVisualFireworkExplosion(event)) {
+            return;
+        }
         ExplosionContext context = resolveExplosion(event);
         if (context == null) {
             return;
@@ -50,7 +69,7 @@ public final class SafeCreeperEvents {
 
         applyProtection(event, context.policy());
         if (context.policy().spawnFirework()) {
-            VisualFireworkService.spawn(context.level(), context.directSource().position());
+            VisualFireworkService.spawn(context.level(), event.getExplosion().getPosition());
         }
     }
 
@@ -66,7 +85,7 @@ public final class SafeCreeperEvents {
             // prevents a canceled chunk-load entity from remaining as an ambiguous, reusable object.
             entity.discard();
             event.setCanceled(true);
-            LegacyDatapackMigrationService.recordRemovedFireballHelper();
+            LegacyDatapackMigrationService.recordRemovedFireballHelper(entity);
             return;
         }
 
@@ -141,6 +160,18 @@ public final class SafeCreeperEvents {
         if (policy.clearEntities()) {
             event.getAffectedEntities().clear();
         }
+    }
+
+    /**
+     * In damage mode (visualFireworksDealDamage=true) the rocket keeps its vanilla explosion for
+     * entity damage, but a protection mod must still never let it carve terrain.
+     */
+    private static boolean protectVisualFireworkExplosion(ExplosionEvent.Detonate event) {
+        if (VisualFireworkService.isVisualFirework(event.getExplosion().getDirectSourceEntity())) {
+            event.getAffectedBlocks().clear();
+            return true;
+        }
+        return false;
     }
 
     private record ExplosionContext(ServerLevel level, Entity directSource, ExplosionPolicy policy) {

@@ -1,6 +1,6 @@
 package com.kavinshi.atpsafecreeper.service;
 
-import com.kavinshi.atpsafecreeper.AtpSafeCreeper;
+import com.kavinshi.atpsafecreeper.HfcSafeCreeper;
 import com.kavinshi.atpsafecreeper.config.SafeCreeperConfig;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -13,8 +13,8 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 
 public final class VisualFireworkService {
-    private static final String VISUAL_FIREWORK_KEY = AtpSafeCreeper.MOD_ID + ".visual_firework";
-    private static final String HARMLESS_FIREWORK_KEY = AtpSafeCreeper.MOD_ID + ".harmless_firework";
+    private static final String VISUAL_FIREWORK_KEY = HfcSafeCreeper.MOD_ID + ".visual_firework";
+    private static final String HARMLESS_FIREWORK_KEY = HfcSafeCreeper.MOD_ID + ".harmless_firework";
     private static final int[] COLORS = {
             15790320, 11250603, 4408131, 1973019,
             5320730, 11743532, 15435844, 14602026,
@@ -31,14 +31,18 @@ public final class VisualFireworkService {
         rocket.setSilent(SafeCreeperConfig.SUPPRESS_FIREWORK_LAUNCH_SOUND.get());
 
         if (!level.addFreshEntity(rocket)) {
-            AtpSafeCreeper.LOGGER.warn("Failed to add visual firework at {} in {}", position, level.dimension().location());
+            HfcSafeCreeper.LOGGER.warn("Failed to add visual firework at {} in {}", position, level.dimension().location());
         }
     }
 
-    public static boolean isProtectedVisualFirework(Entity entity) {
+    public static boolean isVisualFirework(Entity entity) {
         return entity != null
                 && entity.getType() == EntityType.FIREWORK_ROCKET
-                && entity.getPersistentData().getBoolean(VISUAL_FIREWORK_KEY)
+                && entity.getPersistentData().getBoolean(VISUAL_FIREWORK_KEY);
+    }
+
+    public static boolean isProtectedVisualFirework(Entity entity) {
+        return isVisualFirework(entity)
                 && entity.getPersistentData().getBoolean(HARMLESS_FIREWORK_KEY);
     }
 

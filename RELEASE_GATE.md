@@ -26,12 +26,12 @@ release-check.bat
 成功产物：
 
 ```text
-build/release/atp_safe_creeper-1.20.1-1.0.3.jar
-build/release/atp_safe_creeper-1.20.1-1.0.3.jar.sha256
+build/release/hfc_safe_creeper-1.20.1-1.0.3.jar
+build/release/hfc_safe_creeper-1.20.1-1.0.3.jar.sha256
 ```
 
 任何命令失败时，不要部署 `build/libs/` 中可能残留的旧文件。只使用 `build/release/` 中本轮生成的文件。
 
 ## 实机门禁
 
-构建成功仍不能替代 Minecraft 实机验收。部署到隔离测试服后，按 README 的十项行为清单测试，并确认旧数据包已经禁用。
+构建成功仍不能替代 Minecraft 实机验收。部署到隔离测试服后，按 README 的部署验收清单测试，并确认旧数据包已经禁用。

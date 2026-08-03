@@ -7,6 +7,9 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.monster.Creeper;
 
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.atomic.LongAdder;
 
 /**
@@ -15,6 +18,7 @@ import java.util.concurrent.atomic.LongAdder;
 public final class LegacyDatapackMigrationService {
     private static final LongAdder MIGRATED_CREEPERS = new LongAdder();
     private static final LongAdder REMOVED_FIREBALL_HELPERS = new LongAdder();
+    private static final Set<UUID> SEEN_FIREBALL_HELPERS = new HashSet<>();
 
     public static void migrateCreeper(Creeper creeper) {
         if (creeper.getType() != EntityType.CREEPER) {
@@ -55,8 +59,12 @@ public final class LegacyDatapackMigrationService {
                 && armorStand.isInvulnerable();
     }
 
-    public static void recordRemovedFireballHelper() {
-        REMOVED_FIREBALL_HELPERS.increment();
+    public static void recordRemovedFireballHelper(Entity entity) {
+        // The legacy helper stays in the chunk NBT, so every chunk reload re-enters the join
+        // handler. Count each unique helper once instead of inflating the statistic.
+        if (SEEN_FIREBALL_HELPERS.add(entity.getUUID())) {
+            REMOVED_FIREBALL_HELPERS.increment();
+        }
     }
 
     public static long migratedCreeperCount() {
@@ -70,6 +78,7 @@ public final class LegacyDatapackMigrationService {
     public static void resetStatistics() {
         MIGRATED_CREEPERS.reset();
         REMOVED_FIREBALL_HELPERS.reset();
+        SEEN_FIREBALL_HELPERS.clear();
     }
 
     private LegacyDatapackMigrationService() {

@@ -1,12 +1,15 @@
 package com.kavinshi.atpsafecreeper.service;
 
-import com.kavinshi.atpsafecreeper.AtpSafeCreeper;
+import com.kavinshi.atpsafecreeper.HfcSafeCreeper;
 import com.kavinshi.atpsafecreeper.config.SafeCreeperConfig;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Creeper;
 
 public final class PoweredCreeperService {
-    private static final String CHECKED_KEY = AtpSafeCreeper.MOD_ID + ".powered_spawn_checked";
+    private static final String CHECKED_KEY = HfcSafeCreeper.MOD_ID + ".powered_spawn_checked";
+    // Marker written by versions that used the old atp_safe_creeper mod id; kept so an upgrade
+    // never re-rolls the powered decision for already-checked creepers.
+    private static final String LEGACY_CHECKED_KEY = "atp_safe_creeper.powered_spawn_checked";
 
     public static void processFirstSeen(Creeper creeper) {
         if (creeper.getType() != EntityType.CREEPER || wasChecked(creeper)) {
@@ -30,7 +33,8 @@ public final class PoweredCreeperService {
     }
 
     public static boolean wasChecked(Creeper creeper) {
-        return creeper.getPersistentData().getBoolean(CHECKED_KEY);
+        return creeper.getPersistentData().getBoolean(CHECKED_KEY)
+                || creeper.getPersistentData().getBoolean(LEGACY_CHECKED_KEY);
     }
 
     private PoweredCreeperService() {
