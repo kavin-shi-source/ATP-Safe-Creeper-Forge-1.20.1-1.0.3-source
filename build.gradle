@@ -1,0 +1,282 @@
+plugins {
+    id 'idea'
+    id 'java-library'
+    id 'maven-publish'
+    id 'net.neoforged.moddev.legacyforge' version '2.0.91'
+}
+
+group = mod_group_id
+version = minecraft_version + '-' + mod_version
+
+tasks.named('wrapper', Wrapper).configure {
+    distributionType = Wrapper.DistributionType.BIN
+}
+
+base {
+    archivesName = mod_id
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+legacyForge {
+    version = project.minecraft_version + '-' + project.forge_version
+    accessTransformers = project.files('src/main/resources/META-INF/accesstransformer.cfg')
+    validateAccessTransformers = true
+
+    parchment {
+        mappingsVersion = project.parchment_mappings_version
+        minecraftVersion = project.parchment_minecraft_version
+    }
+
+    runs {
+        server {
+            server()
+            programArgument '--nogui'
+        }
+
+        client {
+            client()
+        }
+
+        configureEach {
+            logLevel = org.slf4j.event.Level.INFO
+        }
+    }
+
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
+        }
+    }
+}
+
+var generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
+    var replaceProperties = [
+            minecraft_version       : minecraft_version,
+            minecraft_version_range : minecraft_version_range,
+            forge_version_range     : forge_version_range,
+            loader_version_range    : loader_version_range,
+            mod_id                  : mod_id,
+            mod_name                : mod_name,
+            mod_license             : mod_license,
+            mod_version             : mod_version,
+            mod_authors             : mod_authors,
+            mod_description         : mod_description
+    ]
+    inputs.properties replaceProperties
+    expand replaceProperties
+    from 'src/main/templates'
+    into 'build/generated/sources/modMetadata'
+}
+
+sourceSets.main.resources.srcDir generateModMetadata
+legacyForge.ideSyncTask generateModMetadata
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+jar {
+    manifest {
+        attributes([
+                'Specification-Title'     : mod_id,
+                'Specification-Vendor'    : mod_authors,
+                'Specification-Version'   : '1',
+                'Implementation-Title'    : project.name,
+                'Implementation-Version'  : project.version,
+                'Implementation-Vendor'   : mod_authors
+        ])
+    }
+}
+
+publishing {
+    publications {
+        register('mavenJava', MavenPublication) {
+            from components.java
+        }
+    }
+}
+
+dependencies {
+    testImplementation platform('org.junit:junit-bom:5.10.2')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test', Test).configure {
+    useJUnitPlatform()
+}
+
+tasks.withType(AbstractArchiveTask).configureEach {
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+
+def productionJava = fileTree('src/main/java') {
+    include '**/*.java'
+}
+
+tasks.register('verifyArchitecture') {
+    group = 'verification'
+    description = 'Rejects accidental client code, polling, unmanaged threads, and global gamerule mutation.'
+    inputs.files(productionJava)
+    inputs.file('src/main/resources/META-INF/accesstransformer.cfg')
+    inputs.file('src/main/templates/META-INF/mods.toml')
+
+    doLast {
+        String source = productionJava.files.collect { it.getText('UTF-8') }.join('\n')
+        def forbiddenTokens = [
+                'net.minecraft.client.',
+                'new Thread(',
+                'Executors.',
+                'Thread.sleep(',
+                'GameRules.RULE_MOBGRIEFING',
+                'getAllEntities()',
+                'saveWithoutId(',
+                'serializeNBT()'
+        ]
+        forbiddenTokens.each { token ->
+            if (source.contains(token)) {
+                throw new GradleException("Forbidden architecture token found: ${token}")
+            }
+        }
+
+        def requiredTokens = [
+                'EventPriority.HIGHEST',
+                'EventPriority.LOWEST',
+                'directSource.getType() == EntityType.CREEPER',
+                'directSource.getType() == EntityType.FIREBALL',
+                'event.getAffectedBlocks().clear()',
+                'event.getAffectedEntities().clear()'
+        ]
+        requiredTokens.each { token ->
+            if (!source.contains(token)) {
+                throw new GradleException("Required protection invariant is missing: ${token}")
+            }
+        }
+
+        String accessTransformer = file('src/main/resources/META-INF/accesstransformer.cfg').getText('UTF-8')
+        ['f_32274_', 'f_32272_'].each { target ->
+            if (!accessTransformer.contains(target)) {
+                throw new GradleException("Access Transformer target is missing: ${target}")
+            }
+        }
+
+        String metadata = file('src/main/templates/META-INF/mods.toml').getText('UTF-8')
+        if (!metadata.contains('displayTest="IGNORE_SERVER_VERSION"')) {
+            throw new GradleException('Server-only display test is missing from mods.toml')
+        }
+    }
+}
+
+tasks.named('check').configure {
+    dependsOn tasks.named('verifyArchitecture')
+}
+
+
+
+def releaseJarProvider = tasks.named('jar', Jar).flatMap { it.archiveFile }
+
+tasks.register('resetReleaseDirectory') {
+    group = 'verification'
+    description = 'Deletes stale release artifacts before any release verification starts.'
+
+    doLast {
+        project.delete(layout.buildDirectory.dir('release').get().asFile)
+    }
+}
+
+tasks.register('verifyBuiltJar') {
+    group = 'verification'
+    description = 'Inspects the built JAR and fails closed when required server-only metadata or classes are missing.'
+    dependsOn tasks.named('jar')
+    inputs.file(releaseJarProvider)
+
+    doLast {
+        File jarFile = releaseJarProvider.get().asFile
+        if (!jarFile.isFile()) {
+            throw new GradleException("Built JAR is missing: ${jarFile}")
+        }
+
+        def requiredEntries = [
+                'META-INF/mods.toml',
+                'META-INF/accesstransformer.cfg',
+                'pack.mcmeta',
+                'logo.png',
+                'com/kavinshi/atpsafecreeper/AtpSafeCreeper.class',
+                'com/kavinshi/atpsafecreeper/event/SafeCreeperEvents.class',
+                'com/kavinshi/atpsafecreeper/migration/LegacyDatapackMigrationService.class'
+        ]
+
+        new java.util.zip.ZipFile(jarFile).withCloseable { zip ->
+            requiredEntries.each { entry ->
+                if (zip.getEntry(entry) == null) {
+                    throw new GradleException("Required JAR entry is missing: ${entry}")
+                }
+            }
+
+            def names = []
+            def entries = zip.entries()
+            while (entries.hasMoreElements()) {
+                names.add(entries.nextElement().name)
+            }
+            if (names.any { it.startsWith('net/minecraft/client/') }) {
+                throw new GradleException('Client classes must not be bundled in the server-only JAR')
+            }
+            if (names.any { it.startsWith('data/safe_creeper/functions/') }) {
+                throw new GradleException('Legacy datapack tick functions must not be bundled in the event-driven JAR')
+            }
+
+            String metadata = zip.getInputStream(zip.getEntry('META-INF/mods.toml')).getText('UTF-8')
+            if (!metadata.contains('modId="atp_safe_creeper"')
+                    || !metadata.contains('displayTest="IGNORE_SERVER_VERSION"')
+                    || !metadata.contains("version=\"${project.mod_version}\"")
+                    || !metadata.contains("versionRange=\"${project.minecraft_version_range}\"")
+                    || !metadata.contains("versionRange=\"${project.forge_version_range}\"")
+                    || metadata.contains('${')) {
+                throw new GradleException('Built mods.toml contains missing, stale, or unexpanded release metadata')
+            }
+
+            String accessTransformer = zip.getInputStream(zip.getEntry('META-INF/accesstransformer.cfg')).getText('UTF-8')
+            ['f_32274_', 'f_32272_'].each { target ->
+                if (!accessTransformer.contains(target)) {
+                    throw new GradleException("Built JAR is missing Access Transformer target: ${target}")
+                }
+            }
+        }
+    }
+}
+
+tasks.register('prepareRelease') {
+    group = 'build'
+    description = 'Copies the JAR only after the complete check lifecycle has passed.'
+    dependsOn tasks.named('check')
+    inputs.file(releaseJarProvider)
+    outputs.dir(layout.buildDirectory.dir('release'))
+
+    doLast {
+        File jarFile = releaseJarProvider.get().asFile
+        File releaseDir = layout.buildDirectory.dir('release').get().asFile
+        project.delete(releaseDir)
+        releaseDir.mkdirs()
+
+        File releaseJar = new File(releaseDir, jarFile.name)
+        java.nio.file.Files.copy(jarFile.toPath(), releaseJar.toPath(),
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+
+        byte[] digest = java.security.MessageDigest.getInstance('SHA-256').digest(releaseJar.bytes)
+        String hash = digest.collect { String.format('%02x', it & 0xff) }.join()
+        new File(releaseDir, releaseJar.name + '.sha256').setText("${hash}  ${releaseJar.name}\n", 'UTF-8')
+        logger.lifecycle("Verified release JAR: ${releaseJar}")
+        logger.lifecycle("SHA-256: ${hash}")
+    }
+}
+
+tasks.named('check').configure {
+    dependsOn tasks.named('resetReleaseDirectory')
+    dependsOn tasks.named('verifyBuiltJar')
+}
+
+tasks.named('build').configure {
+    dependsOn tasks.named('prepareRelease')
+}

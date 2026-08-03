@@ -1,0 +1,24 @@
+ATP Safe Creeper 1.0.3 - final local validation output
+Date: 2026-08-03
+
+PASS exhaustive pure policy/migration checks=151
+PASS migration integration checks=10
+PASS explosion event integration checks=10
+PASS powered/firework integration checks=11
+PASS sound scheduler integration checks=5
+PASS production source compilation: Java 17, -Xlint:all, -Werror, detailed Forge/Minecraft API boundary stubs
+PASS JUnit test-source compilation: Java 17, -Xlint:all, -Werror
+PASS offline source integrity checks=173
+PASS repeated source verification with generated-directory exclusions
+PASS fail-closed release ordering: complete check lifecycle precedes build/release output
+PASS stale build/release artifacts are deleted before verification starts
+PASS CI publishes only build/release JAR and SHA-256
+PASS Gradle wrapper and release-check shell syntax
+PASS Gradle wrapper JAR SHA-256: 2db75c40782f5e8ba1fc278a5574bab070adccb2d21ca5a6e5ed840888448046
+PASS Gradle 8.12.1 distribution checksum pinned: 8d97a97984f6cbd2b85fe4c60a743440a347544bf18818048e611f5288d46c94
+
+External Gradle/Forge build attempt:
+BLOCKED BY ENVIRONMENT before project evaluation: services.gradle.org could not be resolved.
+java.net.UnknownHostException: services.gradle.org
+
+This output does not claim a real Forge build or dedicated-server runtime pass. Those gates require a networked JDK 17 build machine and a Forge 47.4.10 test server.
